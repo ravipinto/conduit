@@ -433,9 +433,21 @@ void main() {
         sftpOnly: true,
         useMosh: true,
         startTmuxOnConnect: true,
+        predictiveEchoEnabled: true,
+        snippets: [
+          TerminalSnippet(id: 'connect', label: 'Connect', text: 'echo connected'),
+        ],
+        connectSnippetId: 'connect',
       );
 
       await tester.pumpWidget(const MaterialApp(home: HostFormPage(host: host)));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.widgetWithText(SwitchListTile, 'SFTP only'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
 
       final sftpSwitch = tester.widget<SwitchListTile>(
@@ -445,6 +457,7 @@ void main() {
       expect(find.text('Connect with Mosh'), findsNothing);
       expect(find.text('Start tmux on connect'), findsNothing);
       expect(find.text('Host snippets'), findsNothing);
+      expect(find.text('Predictive echo (experimental)'), findsNothing);
     });
 
     testWidgets('enabling SFTP-only clears terminal-only settings on save', (
@@ -460,6 +473,11 @@ void main() {
         password: 'secret',
         useMosh: true,
         startTmuxOnConnect: true,
+        predictiveEchoEnabled: true,
+        snippets: [
+          TerminalSnippet(id: 'connect', label: 'Connect', text: 'echo connected'),
+        ],
+        connectSnippetId: 'connect',
       );
 
       SavedHost? saved;
@@ -484,6 +502,13 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.widgetWithText(SwitchListTile, 'SFTP only'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
       final sftpFinder = find.widgetWithText(SwitchListTile, 'SFTP only');
       await tester.ensureVisible(sftpFinder);
       await tester.tap(sftpFinder);
@@ -497,8 +522,10 @@ void main() {
       expect(saved, isNotNull);
       expect(saved!.sftpOnly, isTrue);
       expect(saved!.useMosh, isFalse);
+      expect(saved!.predictiveEchoEnabled, isFalse);
       expect(saved!.startTmuxOnConnect, isFalse);
       expect(saved!.connectSnippetId, isEmpty);
+      expect(saved!.snippets.single.id, 'connect');
     });
   });
 
